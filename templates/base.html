@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}QR Review System{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <style>
+        /* ═══════════════════════════════
+           DESIGN TOKENS
+        ═══════════════════════════════ */
+        :root {
+            --brand:       #FF5A1F;
+            --brand-dark:  #E04010;
+            --brand-light: #FFF0EB;
+            --accent:      #7C3AED;
+            --surface:     #FFFFFF;
+            --surface-2:   #F8F7FF;
+            --border:      #EDE9FE;
+            --text-1:      #1A1523;
+            --text-2:      #6B7280;
+            --text-3:      #9CA3AF;
+            --success:     #10B981;
+            --warning:     #F59E0B;
+            --danger:      #EF4444;
+            --radius:      16px;
+            --radius-sm:   10px;
+            --shadow:      0 4px 24px rgba(124,58,237,.08);
+            --shadow-lg:   0 12px 48px rgba(124,58,237,.15);
+            --font-head:   'Sora', sans-serif;
+            --font-body:   'Plus Jakarta Sans', sans-serif;
+        }
+
+        [data-bs-theme="dark"] {
+            --surface:   #13111A;
+            --surface-2: #1E1B2E;
+            --border:    #2D2A3E;
+            --text-1:    #F3F0FF;
+            --text-2:    #A09DBB;
+            --text-3:    #6B6882;
+        }
+
+        /* ═══════════════════════════════
+           BASE
+        ═══════════════════════════════ */
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--surface-2);
+            color: var(--text-1);
+            min-height: 100vh;
+        }
+
+        h1,h2,h3,h4,h5,h6 { font-family: var(--font-head); }
+
+        a { color: var(--brand); text-decoration: none; }
+        a:hover { color: var(--brand-dark); }
+
+        /* ═══════════════════════════════
+           NAVBAR
+        ═══════════════════════════════ */
+        .navbar {
+            background: var(--surface) !important;
+            border-bottom: 1px solid var(--border);
+            padding: .9rem 0;
+            box-shadow: 0 1px 12px rgba(0,0,0,.06);
+        }
+
+        .navbar-brand {
+            font-family: var(--font-head);
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--text-1) !important;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .navbar-brand .brand-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--brand), var(--accent));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1rem;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            color: var(--text-2) !important;
+            padding: .45rem .9rem !important;
+            border-radius: var(--radius-sm);
+            transition: all .18s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--brand) !important;
+            background: var(--brand-light);
+        }
+
+        /* ═══════════════════════════════
+           BUTTONS
+        ═══════════════════════════════ */
+        .btn-brand {
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            padding: .55rem 1.25rem;
+            transition: all .2s;
+            box-shadow: 0 4px 14px rgba(255,90,31,.35);
+        }
+        .btn-brand:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(255,90,31,.45);
+            color: white;
+        }
+
+        .btn-outline-brand {
+            border: 2px solid var(--brand);
+            color: var(--brand);
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            padding: .5rem 1.2rem;
+            background: transparent;
+            transition: all .2s;
+        }
+        .btn-outline-brand:hover {
+            background: var(--brand);
+            color: white;
+        }
+
+        /* ═══════════════════════════════
+           CARDS
+        ═══════════════════════════════ */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .card-hover {
+            transition: transform .2s, box-shadow .2s;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* ═══════════════════════════════
+           STAT CARDS
+        ═══════════════════════════════ */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: var(--shadow);
+            transition: transform .2s, box-shadow .2s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+
+        .stat-icon {
+            width: 56px; height: 56px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .stat-value {
+            font-family: var(--font-head);
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: .8rem;
+            font-weight: 600;
+            color: var(--text-2);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        /* ═══════════════════════════════
+           STAR RATING DISPLAY
+        ═══════════════════════════════ */
+        .stars {
+            color: var(--warning);
+            font-size: 1.1rem;
+            letter-spacing: .05em;
+        }
+
+        /* ═══════════════════════════════
+           RATING BAR
+        ═══════════════════════════════ */
+        .rating-bar-track {
+            height: 8px;
+            background: var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .rating-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--warning), var(--brand));
+            border-radius: 999px;
+            transition: width .6s ease;
+        }
+
+        /* ═══════════════════════════════
+           BADGE
+        ═══════════════════════════════ */
+        .badge-type {
+            background: var(--brand-light);
+            color: var(--brand);
+            font-size: .72rem;
+            font-weight: 700;
+            padding: .28rem .65rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        /* ═══════════════════════════════
+           ALERTS
+        ═══════════════════════════════ */
+        .alert {
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+        }
+
+        /* ═══════════════════════════════
+           SECTION HEADER
+        ═══════════════════════════════ */
+        .section-title {
+            font-family: var(--font-head);
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--text-1);
+        }
+
+        /* ═══════════════════════════════
+           DARK MODE TOGGLE
+        ═══════════════════════════════ */
+        #darkToggle {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-2);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all .2s;
+        }
+        #darkToggle:hover { background: var(--brand-light); color: var(--brand); }
+
+        /* ═══════════════════════════════
+           FOOTER
+        ═══════════════════════════════ */
+        footer {
+            margin-top: 5rem;
+            padding: 2.5rem 0;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            text-align: center;
+            font-size: .85rem;
+            color: var(--text-3);
+        }
+
+        /* ═══════════════════════════════
+           UTILITIES
+        ═══════════════════════════════ */
+        .text-brand { color: var(--brand) !important; }
+        .text-muted-2 { color: var(--text-2); }
+        .bg-brand-light { background: var(--brand-light); }
+        .rounded-xl { border-radius: var(--radius) !important; }
+
+        /* Smooth transition for theme switch */
+        body, .navbar, .card, .stat-card {
+            transition: background .25s, border-color .25s, color .25s;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ═══════════ NAVBAR ═══════════ -->
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-icon"><i class="bi bi-qr-code"></i></span>
+            QR<span class="text-brand">Review</span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navMain">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'business.dashboard' %}active{% endif %}"
+                       href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-grid-1x2 me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'business.add_business' %}active{% endif %}"
+                       href="{{ url_for('add_business') }}">
+                        <i class="bi bi-plus-circle me-1"></i>Add Business
+                    </a>
+                </li>
+                <li class="nav-item ms-2">
+                    <button id="darkToggle" title="Toggle dark mode">
+                        <i class="bi bi-moon-stars-fill"></i>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ═══════════ FLASH MESSAGES ═══════════ -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-{{ 'check-circle-fill' if category == 'success' else 'exclamation-triangle-fill' }}"></i>
+            <span>{{ message }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ═══════════ MAIN CONTENT ═══════════ -->
+<main class="container py-4">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+    <div class="container">
+        <p class="mb-1">
+            <i class="bi bi-qr-code text-brand me-1"></i>
+            <strong>QRReview</strong> — Collect customer reviews with a scan.
+        </p>
+        <p class="mb-0">Built with Flask &amp; Bootstrap 5</p>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<script>
+    // ── Dark Mode ──
+    const html = document.documentElement;
+    const toggleBtn = document.getElementById('darkToggle');
+    const saved = localStorage.getItem('theme') || 'light';
+    applyTheme(saved);
+
+    toggleBtn.addEventListener('click', () => {
+        const current = html.getAttribute('data-bs-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        localStorage.setItem('theme', next);
+    });
+
+    function applyTheme(theme) {
+        html.setAttribute('data-bs-theme', theme);
+        toggleBtn.innerHTML = theme === 'dark'
+            ? '<i class="bi bi-sun-fill"></i>'
+            : '<i class="bi bi-moon-stars-fill"></i>';
+    }
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

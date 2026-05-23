@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Business — QRReview{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-control,.form-select{border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.65rem 1rem;background:var(--surface);color:var(--text-1);font-family:var(--font-body);transition:border-color .2s,box-shadow .2s;}
+.form-control:focus,.form-select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,90,31,.15);outline:none;}
+.form-label{font-weight:600;font-size:.88rem;color:var(--text-1);margin-bottom:.4rem;}
+.form-text{color:var(--text-3);font-size:.8rem;}
+.input-icon-wrap{position:relative;}
+.input-icon-wrap .bi{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;}
+.input-icon-wrap .form-control{padding-left:2.6rem;}
+.color-swatch{width:36px;height:36px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;}
+.color-swatch:hover,.color-swatch.active{transform:scale(1.15);border-color:var(--brand);}
+input[type="color"]{-webkit-appearance:none;width:36px;height:36px;border:none;background:none;padding:0;cursor:pointer;border-radius:8px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-sm border-0" style="color:var(--text-2);padding:.4rem .7rem;">
+                <i class="bi bi-arrow-left fs-5"></i>
+            </a>
+            <div>
+                <h2 class="mb-0" style="font-weight:800;">{{ '✏️ Edit Business' if editing else '➕ Add Business' }}</h2>
+                <p class="text-muted-2 small mb-0">
+                    {{ 'Update details and QR code settings.' if editing else 'Register a new location and generate its QR code.' }}
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" novalidate
+                      action="{{ url_for('edit_business', business_id=business['id']) if editing else url_for('add_business') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                    <div class="mb-4">
+                        <label class="form-label" for="bname">Business Name <span class="text-brand">*</span></label>
+                        <div class="input-icon-wrap">
+                            <i class="bi bi-building"></i>
+                            <input type="text" class="form-control" id="bname" name="business_name"
+                                   placeholder="e.g. The Coffee House"
+                                   value="{{ business['business_name'] if editing else '' }}" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="btype">Business Type</label>
+                        <select class="form-select" id="btype" name="business_type">
+                            {% for t in ['restaurant','cafe','gym','clinic','bakery','salon','shop','hotel','bar','pharmacy','other'] %}
+                            <option value="{{ t }}" {{ 'selected' if editing and business['business_type']==t else '' }}>{{ t.title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="gmaps">Google Maps Link <span class="text-brand">*</span></label>
+                        <div class="input-icon-wrap">
+                            <i class="bi bi-geo-alt"></i>
+                            <input type="url" class="form-control" id="gmaps" name="google_maps_link"
+                                   placeholder="https://maps.google.com/..."
+                                   value="{{ business['google_maps_link'] if editing else '' }}" required />
+                        </div>
+                        <div class="form-text mt-1">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Paste the Google Maps share link.
+                            <a href="#mapsHelp" data-bs-toggle="collapse" class="text-brand">How to get it?</a>
+                        </div>
+                        <div class="collapse mt-2" id="mapsHelp">
+                            <div class="card" style="background:var(--surface-2);border:1px solid var(--border);">
+                                <div class="card-body p-3 small text-muted-2">
+                                    <ol class="mb-0 ps-3">
+                                        <li>Open <strong>Google Maps</strong> and search your business.</li>
+                                        <li>Click <strong>Share</strong> → <strong>Copy link</strong>.</li>
+                                        <li>Paste the link above.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="desc">Short Description</label>
+                        <textarea class="form-control" id="desc" name="description" rows="2"
+                                  placeholder="e.g. Best coffee in town since 2010">{{ business['description'] if editing else '' }}</textarea>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label" for="phone">Phone Number</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-telephone"></i>
+                                <input type="text" class="form-control" id="phone" name="phone"
+                                       placeholder="+1 555 123 4567"
+                                       value="{{ business['phone'] if editing else '' }}" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="website">Website</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-globe"></i>
+                                <input type="url" class="form-control" id="website" name="website"
+                                       placeholder="https://yourbusiness.com"
+                                       value="{{ business['website'] if editing else '' }}" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="form-label">QR Code Color</label>
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            {% for c in ['#000000','#FF5A1F','#7C3AED','#10B981','#1D4ED8','#DC2626','#0F172A'] %}
+                            <div class="color-swatch {{ 'active' if editing and business['qr_color']==c else '' }}"
+                                 style="background:{{ c }};" data-color="{{ c }}"
+                                 onclick="pickColor('{{ c }}', this)"></div>
+                            {% endfor %}
+                            <input type="color" id="customColor"
+                                   value="{{ business['qr_color'] if editing else '#000000' }}"
+                                   oninput="pickColor(this.value, null)" />
+                        </div>
+                        <input type="hidden" name="qr_color" id="qrColorInput"
+                               value="{{ business['qr_color'] if editing else '#000000' }}" />
+                        <div class="form-text mt-1">Choose the module color for your QR code.</div>
+                        <!-- Live preview -->
+                        <div class="mt-3">
+                            <div id="qrPreview" style="display:inline-block;padding:8px;background:white;border-radius:8px;border:1px solid var(--border);"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-brand px-4 py-2">
+                            <i class="bi bi-{{ 'check-lg' if editing else 'qr-code' }} me-2"></i>
+                            {{ 'Save Changes' if editing else 'Add Business & Generate QR' }}
+                        </button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-brand px-4 py-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+const previewEl = document.getElementById('qrPreview');
+
+function renderPreview(color) {
+    previewEl.innerHTML = '';
+    const canvas = document.createElement('canvas');
+    QRCode.toCanvas(canvas, window.location.origin + '/review/1', {
+        width: 80,
+        color: { dark: color || '#000000', light: '#ffffff' },
+        errorCorrectionLevel: 'M'
+    }, function(err) {
+        if (!err) {
+            canvas.style.display = 'block';
+            previewEl.appendChild(canvas);
+        }
+    });
+}
+
+function pickColor(hex, el) {
+    document.getElementById('qrColorInput').value = hex;
+    document.getElementById('customColor').value = hex;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+    if (el) el.classList.add('active');
+    renderPreview(hex);
+}
+
+// Init preview on page load
+renderPreview(document.getElementById('qrColorInput').value || '#000000');
+</script>
+{% endblock %}

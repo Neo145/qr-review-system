@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — QRReview{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between mb-4 gap-3">
+    <div>
+        <h1 class="mb-1" style="font-size:2rem;font-weight:800;">
+            Admin Dashboard
+            <span style="font-size:1rem;background:linear-gradient(135deg,var(--brand),var(--accent));
+                -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">● Live</span>
+        </h1>
+        <p class="text-muted-2 mb-0">Manage businesses and track customer reviews.</p>
+    </div>
+    <a href="{{ url_for('add_business') }}" class="btn btn-brand">
+        <i class="bi bi-plus-lg me-1"></i>Add Business
+    </a>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:linear-gradient(135deg,#FF5A1F22,#FF5A1F44);">
+                <i class="bi bi-shop text-brand"></i>
+            </div>
+            <div>
+                <div class="stat-value text-brand">{{ total_businesses }}</div>
+                <div class="stat-label">Businesses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:linear-gradient(135deg,#7C3AED22,#7C3AED44);">
+                <i class="bi bi-chat-quote" style="color:var(--accent);"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:var(--accent);">{{ total_reviews }}</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:linear-gradient(135deg,#F59E0B22,#F59E0B44);">
+                <i class="bi bi-star-fill" style="color:var(--warning);"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:var(--warning);">{{ global_avg }}</div>
+                <div class="stat-label">Avg. Rating</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:linear-gradient(135deg,#10B98122,#10B98144);">
+                <i class="bi bi-qr-code-scan" style="color:var(--success);"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:var(--success);">{{ total_businesses }}</div>
+                <div class="stat-label">QR Codes</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Business Cards -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <span class="section-title">Registered Businesses</span>
+    <span class="text-muted-2 small">{{ biz_list|length }} total</span>
+</div>
+
+{% if biz_list %}
+<div class="row g-3 mb-5">
+    {% for item in biz_list %}
+    {% set b = item.b %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card card-hover h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <span class="badge-type">{{ b['business_type'] or 'Business' }}</span>
+                        {% if item.total > 0 %}
+                        <span class="badge" style="background:var(--brand-light);color:var(--brand);">
+                            {{ item.total }} review{{ 's' if item.total != 1 else '' }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-sm border-0" style="color:var(--text-2);" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="border-radius:var(--radius-sm);">
+                            <li><a class="dropdown-item" href="{{ url_for('edit_business', business_id=b['id']) }}">
+                                <i class="bi bi-pencil me-2 text-brand"></i>Edit</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('download_qr', business_id=b['id']) }}">
+                                <i class="bi bi-download me-2 text-brand"></i>Download QR</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ url_for('delete_business', business_id=b['id']) }}"
+                                      onsubmit="return confirm('Delete {{ b['business_name'] }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-trash me-2"></i>Delete</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h5 style="font-family:var(--font-head);font-weight:700;" class="mb-1">{{ b['business_name'] }}</h5>
+                {% if b['description'] %}
+                <p class="text-muted-2 small mb-2">{{ b['description'][:80] }}{% if b['description']|length > 80 %}…{% endif %}</p>
+                {% endif %}
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="stars">
+                        {% for i in range(5) %}{{ '★' if i < item.avg|int else '☆' }}{% endfor %}
+                    </span>
+                    <strong>{{ item.avg }}</strong>
+                    <span class="text-muted-2 small">({{ item.total }})</span>
+                </div>
+
+                <!-- Live QR (JS-generated) -->
+                <div class="text-center mb-3">
+                    <div id="qr-mini-{{ b['id'] }}"
+                         data-url="{{ base_url }}/review/{{ b['id'] }}"
+                         data-color="{{ b['qr_color'] or '#000000' }}"
+                         style="display:inline-block;"></div>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ url_for('business_detail', business_id=b['id']) }}" class="btn btn-brand btn-sm flex-fill">
+                        <i class="bi bi-bar-chart me-1"></i>Analytics
+                    </a>
+                    <a href="{{ url_for('public_review', business_id=b['id']) }}" target="_blank"
+                       class="btn btn-outline-brand btn-sm flex-fill">
+                        <i class="bi bi-eye me-1"></i>Review Page
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div style="font-size:4rem;margin-bottom:1rem;">📍</div>
+    <h4 style="font-weight:800;">No businesses yet</h4>
+    <p class="text-muted-2">Add your first business to start collecting reviews.</p>
+    <a href="{{ url_for('add_business') }}" class="btn btn-brand mt-2">
+        <i class="bi bi-plus-lg me-1"></i>Add Your First Business
+    </a>
+</div>
+{% endif %}
+
+<!-- Recent Reviews -->
+{% if recent_reviews %}
+<div class="mb-3"><span class="section-title">Recent Reviews</span></div>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" style="font-size:.9rem;">
+                <thead style="background:var(--surface-2);">
+                    <tr>
+                        <th class="ps-4 py-3">Customer</th>
+                        <th class="py-3">Business</th>
+                        <th class="py-3">Rating</th>
+                        <th class="py-3 d-none d-md-table-cell">Comment</th>
+                        <th class="py-3">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recent_reviews %}
+                    <tr>
+                        <td class="ps-4 py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-size:.8rem;font-weight:700;">
+                                    {{ (r['customer_name'] or 'A')[0].upper() }}
+                                </div>
+                                <span style="font-weight:500;">{{ r['customer_name'] or 'Anonymous' }}</span>
+                            </div>
+                        </td>
+                        <td class="py-3">
+                            <a href="{{ url_for('business_detail', business_id=r['business_id']) }}" class="text-brand" style="font-weight:500;">
+                                {{ r['business_name'] }}</a>
+                        </td>
+                        <td class="py-3">
+                            <span class="stars" style="font-size:.9rem;">
+                                {% for i in range(r['rating']) %}★{% endfor %}{% for i in range(5 - r['rating']) %}☆{% endfor %}
+                            </span>
+                        </td>
+                        <td class="py-3 d-none d-md-table-cell text-muted-2" style="max-width:200px;">
+                            <span class="text-truncate d-block">{{ r['review_text'] or '—' }}</span>
+                        </td>
+                        <td class="py-3 text-muted-2">{{ r['created_at'] | format_date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+document.querySelectorAll('[id^="qr-mini-"]').forEach(el => {
+    QRCode.toCanvas(document.createElement('canvas'), el.dataset.url, {
+        width: 90,
+        color: { dark: el.dataset.color || '#000000', light: '#ffffff' },
+        errorCorrectionLevel: 'M'
+    }, function(err, canvas) {
+        if (!err) {
+            canvas.style.display = 'block';
+            el.appendChild(canvas);
+        } else {
+            el.innerHTML = '<span style="color:red;font-size:.7rem;">QR Error</span>';
+            console.error(err);
+        }
+    });
+});
+</script>
+{% endblock %}

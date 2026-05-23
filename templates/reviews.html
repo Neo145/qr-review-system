@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}{{ business['business_name'] }} — Reviews{% endblock %}
+
+{% block extra_css %}
+<style>
+.review-card { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); padding:1.25rem 1.5rem; transition:transform .2s,box-shadow .2s; }
+.review-card:hover { transform:translateY(-2px); box-shadow:var(--shadow); }
+.avatar { width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1rem;flex-shrink:0; }
+.qr-frame { border:3px solid var(--brand);border-radius:var(--radius);padding:1rem;display:inline-block;background:white; }
+.filter-btn { border:1.5px solid var(--border);border-radius:999px;padding:.3rem .85rem;font-size:.82rem;font-weight:600;background:var(--surface);color:var(--text-2);cursor:pointer;transition:all .15s; }
+.filter-btn:hover,.filter-btn.active { background:var(--brand);border-color:var(--brand);color:white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="mb-4">
+    <ol class="breadcrumb" style="font-size:.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}" class="text-brand">Dashboard</a></li>
+        <li class="breadcrumb-item active">{{ business['business_name'] }}</li>
+    </ol>
+</nav>
+
+<!-- Business Header -->
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-7">
+                <div class="d-flex gap-2 mb-2 flex-wrap">
+                    <span class="badge-type">{{ business['business_type'] or 'Business' }}</span>
+                    <span class="badge" style="background:#dcfce7;color:#166534;">
+                        <i class="bi bi-circle-fill me-1" style="font-size:.5rem;"></i>Active
+                    </span>
+                </div>
+                <h2 class="mb-1" style="font-weight:800;">{{ business['business_name'] }}</h2>
+                {% if business['description'] %}<p class="text-muted-2 mb-2">{{ business['description'] }}</p>{% endif %}
+                <div class="d-flex flex-wrap gap-3 text-muted-2 small">
+                    {% if business['phone'] %}<span><i class="bi bi-telephone me-1"></i>{{ business['phone'] }}</span>{% endif %}
+                    {% if business['website'] %}<a href="{{ business['website'] }}" target="_blank" class="text-brand"><i class="bi bi-globe me-1"></i>Website</a>{% endif %}
+                    <span><i class="bi bi-calendar3 me-1"></i>Added {{ business['created_at'] | format_date }}</span>
+                </div>
+                <div class="d-flex gap-2 mt-3 flex-wrap">
+                    <a href="{{ business['google_maps_link'] }}" target="_blank" class="btn btn-brand btn-sm">
+                        <i class="bi bi-geo-alt me-1"></i>Open in Maps
+                    </a>
+                    <a href="{{ url_for('public_review', business_id=business['id']) }}" target="_blank" class="btn btn-outline-brand btn-sm">
+                        <i class="bi bi-eye me-1"></i>Preview Review Page
+                    </a>
+                    <a href="{{ url_for('edit_business', business_id=business['id']) }}" class="btn btn-sm" style="border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text-2);padding:.38rem .9rem;font-weight:600;">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-5 text-center">
+                <div class="qr-frame d-inline-block mb-2">
+                    <div id="qr-detail" data-url="{{ review_url }}" data-color="{{ business['qr_color'] or '#000000' }}"></div>
+                </div>
+                <br/>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="{{ url_for('download_qr', business_id=business['id']) }}" class="btn btn-brand btn-sm">
+                        <i class="bi bi-download me-1"></i>Download QR
+                    </a>
+                </div>
+                <p class="text-muted-2 small mt-2 mb-0">
+                    <i class="bi bi-link-45deg me-1"></i>
+                    <a href="{{ review_url }}" class="text-brand" target="_blank" style="word-break:break-all;">{{ review_url }}</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics -->
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <div style="font-size:4.5rem;font-weight:800;font-family:var(--font-head);background:linear-gradient(135deg,var(--warning),var(--brand));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;">{{ avg }}</div>
+                <div class="stars mb-1" style="font-size:1.4rem;">
+                    {% for i in range(5) %}{{ '★' if i < avg|int else '☆' }}{% endfor %}
+                </div>
+                <div class="text-muted-2 small">Based on {{ total }} review{{ 's' if total != 1 else '' }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h6 style="font-weight:700;" class="mb-3">Rating Distribution</h6>
+                {% for star in range(5, 0, -1) %}
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="text-muted-2 small" style="width:28px;text-align:right;">{{ star }}★</span>
+                    <div class="rating-bar-track flex-grow-1">
+                        <div class="rating-bar-fill" style="width:{{ dist_pct[star] }}%;"></div>
+                    </div>
+                    <span class="text-muted-2 small" style="width:32px;">{{ rating_dist[star] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart -->
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h6 style="font-weight:700;" class="mb-3">Visual Analytics</h6>
+        <canvas id="ratingChart" height="100"></canvas>
+    </div>
+</div>
+
+<!-- Reviews List -->
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <span class="section-title">Customer Reviews ({{ total }})</span>
+    <div class="d-flex gap-2 flex-wrap" id="filterBtns">
+        <button class="filter-btn active" data-filter="all">All</button>
+        {% for s in [5,4,3,2,1] %}
+        <button class="filter-btn" data-filter="{{ s }}">{{ s }}★</button>
+        {% endfor %}
+    </div>
+</div>
+
+{% if reviews %}
+<div id="reviewList">
+    {% for r in reviews %}
+    <div class="review-card mb-3 review-item" data-rating="{{ r['rating'] }}">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <div class="avatar">{{ (r['customer_name'] or 'A')[0].upper() }}</div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <span style="font-weight:700;">{{ r['customer_name'] or 'Anonymous' }}</span>
+                        <span class="stars" style="font-size:.9rem;">
+                            {% for i in range(r['rating']) %}★{% endfor %}{% for i in range(5 - r['rating']) %}☆{% endfor %}
+                        </span>
+                        <span class="text-muted-2 small">{{ r['created_at'] | format_date }}</span>
+                    </div>
+                    {% if r['review_text'] %}
+                    <p class="mb-0 text-muted-2" style="line-height:1.6;">{{ r['review_text'] }}</p>
+                    {% else %}
+                    <p class="mb-0 text-muted-2 fst-italic">No comment provided.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('delete_review', review_id=r['id']) }}"
+                  onsubmit="return confirm('Delete this review?');" class="flex-shrink-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm" style="color:var(--danger);border:none;background:none;padding:.2rem .4rem;" title="Delete">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div style="font-size:3rem;margin-bottom:1rem;">💬</div>
+    <h5 style="font-weight:700;">No reviews yet</h5>
+    <p class="text-muted-2">Share the QR code with your customers to start collecting feedback.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+const qrEl = document.getElementById('qr-detail');
+QRCode.toCanvas(document.createElement('canvas'), qrEl.dataset.url, {
+    width: 160,
+    color: { dark: qrEl.dataset.color || '#000000', light: '#ffffff' },
+    errorCorrectionLevel: 'H'
+}, function(err, canvas) {
+    if (!err) {
+        canvas.style.display = 'block';
+        qrEl.appendChild(canvas);
+    } else {
+        qrEl.innerHTML = '<p style="color:red;">QR Error: ' + err + '</p>';
+    }
+});
+
+// Chart
+const ctx = document.getElementById('ratingChart').getContext('2d');
+const dist = {{ rating_dist | tojson }};
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['1 Star','2 Stars','3 Stars','4 Stars','5 Stars'],
+        datasets: [{
+            label: 'Reviews',
+            data: [dist[1]||0, dist[2]||0, dist[3]||0, dist[4]||0, dist[5]||0],
+            backgroundColor: ['rgba(239,68,68,.7)','rgba(249,115,22,.7)','rgba(245,158,11,.7)','rgba(34,197,94,.7)','rgba(16,185,129,.7)'],
+            borderRadius: 8, borderSkipped: false,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,.05)' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// Filtering
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const f = this.dataset.filter;
+        document.querySelectorAll('.review-item').forEach(item => {
+            item.style.display = (f==='all' || item.dataset.rating===f) ? '' : 'none';
+        });
+    });
+});
+</script>
+{% endblock %}
